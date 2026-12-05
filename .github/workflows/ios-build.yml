@@ -1,0 +1,114 @@
+name: ios-build
+
+# 这是编译壳。公开仓库，里面只有这一个 workflow，没有一行 App 源码，也没有任何密钥值。
+# 源码在私有仓库里；拉取用的 deploy key 和仓库地址都来自仓库 Secret（服务端加密，不在文件里）。
+#
+# 为什么这么做：公开仓库的 macOS runner 免费不扣额度；私有仓库的 macOS runner 会按倍数扣额度。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+
+    steps:
+      - name: 拉源码
+        env:
+          SRC_SSH_KEY: ${{ secrets.SRC_SSH_KEY }}
+          SRC_REPO: ${{ secrets.SRC_REPO }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SRC_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p 443 ssh.github.com >> ~/.ssh/known_hosts 2>/dev/null
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/id_deploy -p 443 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            git clone --depth 1 "git@ssh.github.com:${SRC_REPO}.git" src
+          echo "源码版本 $(cd src && git rev-parse --short HEAD)"
+
+      - name: 选 Xcode
+        run: |
+          BEST=""
+          for app in /Applications/Xcode*.app; do
+            [ -d "$app" ] || continue
+            sdkdir="$app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs"
+            v=$(ls "$sdkdir" 2>/dev/null | sed -E 's/iPhoneOS([0-9]+).*/\1/' | sort -n | tail -1)
+            if [ -n "$v" ]; then BEST="$app"; fi
+          done
+          if [ -n "$BEST" ]; then sudo xcode-select -s "$BEST/Contents/Developer"; fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version || true
+
+      - name: 生成 Xcode 工程
+        run: |
+          brew install xcodegen >/dev/null 2>&1 || true
+          cd src
+          xcodegen generate
+          ls -d *.xcodeproj
+
+      - name: 编译（不签名）
+        run: |
+          set -o pipefail
+          cd src
+          xcodebuild \
+            -project FishFocus.xcodeproj \
+            -scheme FishFocus \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ENABLE_BITCODE=NO \
+            build 2>&1 | tee ../build.log
+
+      - name: 打成未签名 ipa
+        run: |
+          APP=$(find src/build -name "FishFocus.app" -type d | head -1)
+          if [ -z "$APP" ]; then echo "::error::没找到 FishFocus.app"; exit 1; fi
+          echo "产物: $APP"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist" || true
+          /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist" || true
+          rm -rf Payload && mkdir -p Payload
+          cp -R "$APP" Payload/FishFocus.app
+          zip -qry FishFocus-unsigned.ipa Payload
+          ls -lh FishFocus-unsigned.ipa
+
+      - name: 上传 ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: fishfocus-ipa
+          path: FishFocus-unsigned.ipa
+          if-no-files-found: error
+
+      - name: 结果写进运行摘要
+        if: always()
+        run: |
+          {
+            echo "## 编译结果"
+            echo ""
+            echo "- Xcode: $(xcodebuild -version | head -1)"
+            echo "- iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || echo 未知)"
+            echo "- 源码版本: $(cd src && git rev-parse --short HEAD 2>/dev/null || echo 未拉到)"
+            echo ""
+            echo "### 结论"
+            echo '```'
+            grep -aE "BUILD SUCCEEDED|BUILD FAILED" build.log | tail -1 || echo "没拿到结论"
+            echo '```'
+            echo "### error"
+            echo '```'
+            grep -aE "error:" build.log | sed -E 's|^/Users/runner/work/[^ ]*/(src/)?||' | sort -u | head -40 || echo "无"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 日志留档
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore

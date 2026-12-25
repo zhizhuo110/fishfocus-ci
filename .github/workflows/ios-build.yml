@@ -11,10 +11,15 @@ on:
 
 jobs:
   build:
+    permissions:
+      contents: write
     runs-on: macos-15
     timeout-minutes: 40
 
     steps:
+      - name: 检出壳仓
+        uses: actions/checkout@v4
+
       - name: 拉源码
         env:
           SRC_SSH_KEY: ${{ secrets.SRC_SSH_KEY }}
@@ -111,3 +116,24 @@ jobs:
           name: build-log
           path: build.log
           if-no-files-found: ignore
+
+      - name: 回传编译结果到公开文件
+        if: always()
+        run: |
+          {
+            echo "# 源码 $(cd src && git rev-parse --short HEAD 2>/dev/null || echo 未知)"
+            echo
+            echo "## 结论"
+            echo '```'
+            grep -aE "BUILD SUCCEEDED|BUILD FAILED" build.log | tail -1 || echo "无结论"
+            echo '```'
+            echo "## error / 警告"
+            echo '```'
+            grep -aE "error:|actool|xcassets|Imageset|image set" build.log | sed -E 's|^/Users/runner/work/[^ ]*/(src/)?||' | sort -u | head -40 || echo "无"
+            echo '```'
+          } > latest-build.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add latest-build.txt
+          git commit -m "chore: record build result [skip ci]" || echo "无变更"
+          git push "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/zhizhuo110/fishfocus-ci.git" HEAD:main

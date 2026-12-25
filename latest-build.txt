@@ -1,0 +1,17 @@
+# 源码 e0b6c5f
+
+## 结论
+```
+** BUILD SUCCEEDED **
+```
+## error / 警告
+```
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool /Users/runner/work/fishfocus-ci/fishfocus-ci/src/Sources/Assets.xcassets --compile /Users/runner/work/fishfocus-ci/fishfocus-ci/src/build/Build/Intermediates.noindex/PondFocus.build/Release-iphoneos/PondFocus.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/fishfocus-ci/fishfocus-ci/src/build/Build/Intermediates.noindex/PondFocus.build/Release-iphoneos/PondFocus.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/fishfocus-ci/fishfocus-ci/src/build/Build/Intermediates.noindex/PondFocus.build/Release-iphoneos/PondFocus.build/assetcatalog_generated_info.plist_thinned --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --minimum-deployment-target 16.0 --platform iphoneos
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool /Users/runner/work/fishfocus-ci/fishfocus-ci/src/Sources/Assets.xcassets --compile /Users/runner/work/fishfocus-ci/fishfocus-ci/src/build/Build/Products/Release-iphoneos/PondFocus.app --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/fishfocus-ci/fishfocus-ci/src/build/Build/Intermediates.noindex/PondFocus.build/Release-iphoneos/PondFocus.build/assetcatalog_dependencies --output-partial-info-plist /Users/runner/work/fishfocus-ci/fishfocus-ci/src/build/Build/Intermediates.noindex/PondFocus.build/Release-iphoneos/PondFocus.build/assetcatalog_generated_info.plist --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --minimum-deployment-target 16.0 --platform iphoneos --bundle-identifier com.zhizhuo.pondfocus --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /Users/runner/work/fishfocus-ci/fishfocus-ci/src/build/Build/Intermediates.noindex/PondFocus.build/Release-iphoneos/PondFocus.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /Users/runner/work/fishfocus-ci/fishfocus-ci/src/build/Build/Intermediates.noindex/PondFocus.build/Release-iphoneos/PondFocus.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /Users/runner/work/fishfocus-ci/fishfocus-ci/src/build/Build/Intermediates.noindex/PondFocus.build/Release-iphoneos/PondFocus.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+CompileAssetCatalogVariant thinned /Users/runner/work/fishfocus-ci/fishfocus-ci/src/build/Build/Products/Release-iphoneos/PondFocus.app /Users/runner/work/fishfocus-ci/fishfocus-ci/src/Sources/Assets.xcassets (in target 'PondFocus' from project 'PondFocus')
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/fishfocus-ci/fishfocus-ci/src/Sources/Assets.xcassets
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+GenerateAssetSymbols /Users/runner/work/fishfocus-ci/fishfocus-ci/src/Sources/Assets.xcassets (in target 'PondFocus' from project 'PondFocus')
+LinkAssetCatalog /Users/runner/work/fishfocus-ci/fishfocus-ci/src/Sources/Assets.xcassets (in target 'PondFocus' from project 'PondFocus')
+```

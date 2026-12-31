@@ -9,6 +9,11 @@ on:
   push:
     branches: [main]
 
+# 同一个时间只跑一个构建，后来的排队等前一个跑完（避免两个 runner 同时改 latest-build.txt 打架）。
+concurrency:
+  group: pondfocus-ci-build
+  cancel-in-progress: false
+
 jobs:
   build:
     permissions:
@@ -89,6 +94,18 @@ jobs:
           name: pondfocus-ipa
           path: PondFocus-unsigned.ipa
           if-no-files-found: error
+
+      - name: 发布可下载 ipa（公开 Release，无需 token）
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ci-latest
+          name: Latest unsigned IPA
+          body: |
+            PondFocus 未签名 ipa，供本机侧载 / 重签名 / 编译验证。
+            源码版本见同一次运行的「运行摘要」与本次 ci-dist 记录。
+          files: PondFocus-unsigned.ipa
+          make_latest: true
 
       - name: 结果写进运行摘要
         if: always()
